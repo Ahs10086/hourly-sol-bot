@@ -78,7 +78,12 @@ class Bot:
 
     def on_batch(self, state, batch):
         for bar in batch.get("bars", []):
-            self.closes.setdefault(bar["symbol"], []).append(int(bar["c"]))
+            close = int(bar["c"])
+            if close <= 0:
+                continue  # a bad tick must not poison momentum for 24 bars
+            hist = self.closes.setdefault(bar["symbol"], [])
+            hist.append(close)
+            del hist[:-(LOOKBACK_LONG + 1)]  # only the lookbacks are ever read
         if state.warming_up:
             return []
 
